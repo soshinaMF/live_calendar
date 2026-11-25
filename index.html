@@ -4,35 +4,62 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="theme-color" content="#faf8fc">
 <title>粗品カレンダー</title>
 
 <!-- アイコン設定 -->
 <link rel="apple-touch-icon" href="https://raw.githubusercontent.com/soshinaMF/live_calendar/refs/heads/main/IMG_8088.jpeg">
 <link rel="icon" type="image/png" sizes="192x192" href="https://raw.githubusercontent.com/soshinaMF/live_calendar/refs/heads/main/IMG_8088.jpeg">
 
+<!-- 画面が描画される前にテーマを適用（ちらつき防止） -->
+<script>try{if(localStorage.getItem('koyake_theme')==='dark')document.documentElement.setAttribute('data-theme','dark')}catch(e){}</script>
+
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/jspdf@2.5.1/dist/jspdf.umd.min.js"></script>
 <style>
-:root{--ink:#1f1633;--mut:#7b7391;--pk:#d6458f;--pk2:#fbeef5;--vi:#6d3fd1;--vi2:#f4f0ff;--bg:#faf8fc;--line:#ece6f5;--gr:#f6f5f8}
+/* ===== ライトモード（従来の配色） ===== */
+:root{--ink:#1f1633;--mut:#7b7391;--pk:#d6458f;--pk2:#fbeef5;--vi:#6d3fd1;--vit:#6d3fd1;--vi2:#f4f0ff;--bg:#faf8fc;--line:#ece6f5;--gr:#f6f5f8;
+--card:#fff;--inp:#fff;--shadow:0 2px 14px rgba(70,40,120,.07);
+--pkink:#8c1d58;--viink:#47208f;--nbink:#3b1a82;--nbline:#dccdf8;--nbact:#e9dffc;
+--su:#d33;--sa:#2a6ad8;--danger:#c0392b;--swipe:#95a5a6;
+--hidbg:#f0edf6;--hidfg:#8e83a6;--hidmut:#aba2be;
+--pastbg:#e8e5ed;--pastfg:#6d6380;--pastmut:#8b80a1;
+--ybg:#fef3c7;--yfg:#92400e;--yline:#fde68a;
+--rbg:#fee2e2;--rfg:#991b1b;--rline:#fecaca;
+--toastbg:#1f1633;--toastfg:#fff;
+color-scheme:light}
+/* ===== ダークモード（黒基調＋グレー） ===== */
+:root[data-theme="dark"]{--ink:#ececf1;--mut:#9a94a8;--pk:#ef5da8;--pk2:#34202e;--vi:#7b57e0;--vit:#b39dff;--vi2:#262038;--bg:#121016;--line:#2f2b3a;--gr:#25222d;
+--card:#1c1a22;--inp:#26232e;--shadow:0 2px 14px rgba(0,0,0,.5);
+--pkink:#ff9ccb;--viink:#cdbfff;--nbink:#e0d6ff;--nbline:#4a3f6b;--nbact:#2e2750;
+--su:#ff7b7b;--sa:#7fb0ff;--danger:#ff7b72;--swipe:#4b5563;
+--hidbg:#16141b;--hidfg:#6f6980;--hidmut:#5f5a6e;
+--pastbg:#19171f;--pastfg:#8a849a;--pastmut:#7a748a;
+--ybg:#3a2f0f;--yfg:#fcd34d;--yline:#5c4a12;
+--rbg:#3d1717;--rfg:#fca5a5;--rline:#6b2525;
+--toastbg:#ececf1;--toastfg:#121016;
+color-scheme:dark}
+
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
-html{padding-top:env(safe-area-inset-top,0)}
+html{padding-top:env(safe-area-inset-top,0);background:var(--bg)}
 body{margin:0;background:var(--bg);color:var(--ink);font-family:"Hiragino Sans","Noto Sans JP",system-ui,sans-serif;font-size:15px;line-height:1.5;padding-bottom:calc(96px + env(safe-area-inset-bottom,0))}
 button{font:inherit;cursor:pointer;border:0;background:none;color:inherit}
-input,select,textarea{font:inherit;font-size:16px;width:100%;padding:10px 12px;border:1.5px solid var(--line);border-radius:10px;background:#fff;color:var(--ink)}
+input,select,textarea{font:inherit;font-size:16px;width:100%;padding:10px 12px;border:1.5px solid var(--line);border-radius:10px;background:var(--inp);color:var(--ink)}
+::placeholder{color:var(--mut)}
 textarea{min-height:84px;resize:vertical}
-a{color:var(--vi);word-break:break-all}
-:focus-visible{outline:3px solid var(--vi);outline-offset:2px}
+a{color:var(--vit);word-break:break-all}
+:focus-visible{outline:3px solid var(--vit);outline-offset:2px}
 
 /* ヘッダー周り（左右配置） */
 .hero{height:160px;background:linear-gradient(135deg,#2a1559 0%,#6d3fd1 55%,#d6458f 120%);color:#fff;display:flex;align-items:flex-end;justify-content:space-between;padding:16px;background-size:cover;background-position:center}
 .genre-bar{display:flex;gap:6px}
 .genre-bar button{background:rgba(255,255,255,.2);border:1.5px solid rgba(255,255,255,.3);padding:6px 12px;border-radius:99px;font-size:13px;font-weight:700;color:#fff}
-.genre-bar button.active{background:#fff;color:var(--vi);border-color:#fff}
+.genre-bar button.active{background:#fff;color:#6d3fd1;border-color:#fff}
 
 /* 右側配置の整理 */
 .hero-right{display:flex;flex-direction:column;align-items:flex-end;gap:6px}
 .year-select{background:rgba(255,255,255,.2);border:1.5px solid rgba(255,255,255,.4);color:#fff;font-weight:700;font-size:12px;padding:4px 8px;border-radius:8px;width:auto;cursor:pointer}
-.year-select option{color:var(--ink);background:#fff}
+.year-select option{color:var(--ink);background:var(--card)}
 
 /* 最下段の横並びエリア */
 .hero-bottom-row{display:flex;align-items:center;gap:6px}
@@ -53,11 +80,11 @@ a{color:var(--vi);word-break:break-all}
 .cal{position:sticky;top:calc(env(safe-area-inset-top,0px) + 49px);z-index:4;background:var(--bg);margin:-14px -14px 10px;padding:6px 14px 8px;border-bottom:1px solid var(--line)}
 .calh{display:flex;justify-content:space-between;align-items:center}
 .calh b{font-size:16px}
-.calh button{width:44px;height:32px;font-size:24px;color:var(--vi)}
+.calh button{width:44px;height:32px;font-size:24px;color:var(--vit)}
 .cg{display:grid;grid-template-columns:repeat(7,1fr);text-align:center;gap:2px}
 .wd{font-size:11px;color:var(--mut);padding:2px 0}
-.dc{position:relative;min-height:48px;font-size:13px;font-weight:700;border-radius:8px;color:var(--ink);display:flex;flex-direction:column;align-items:center;padding-top:3px;overflow:hidden;background:#fff;border:1px solid transparent}
-.su{color:#d33}.sa{color:#2a6ad8}
+.dc{position:relative;min-height:48px;font-size:13px;font-weight:700;border-radius:8px;color:var(--ink);display:flex;flex-direction:column;align-items:center;padding-top:3px;overflow:hidden;background:var(--card);border:1px solid transparent}
+.su{color:var(--su)}.sa{color:var(--sa)}
 .dc.today{background:var(--pk2);color:var(--pk);font-weight:900}
 .dc.sel{outline:2px solid var(--vi);z-index:1}
 
@@ -68,7 +95,7 @@ a{color:var(--vi);word-break:break-all}
 .cbadge.comedy{background:#f5a623}
 
 .flt{display:flex;justify-content:space-between;align-items:center;background:var(--vi2);border-radius:12px;padding:8px 12px;margin-bottom:10px;font-size:13px}
-.tabs{position:sticky;top:env(safe-area-inset-top,0);z-index:5;display:flex;background:#fff;border-bottom:1px solid var(--line)}
+.tabs{position:sticky;top:env(safe-area-inset-top,0);z-index:5;display:flex;background:var(--card);border-bottom:1px solid var(--line)}
 .tabs button{flex:1;height:48px;padding:0;font-weight:700;color:var(--mut);border-bottom:3px solid transparent}
 .tabs button.on{color:var(--pk);border-color:var(--pk)}
 .wrap{padding:14px 14px 0;max-width:640px;margin:0 auto}
@@ -77,8 +104,8 @@ a{color:var(--vi);word-break:break-all}
 
 /* アラートバッジ */
 .deadline-badge{display:inline-block;padding:2px 8px;border-radius:6px;font-size:11px;font-weight:700;margin-top:4px}
-.deadline-badge.yellow{background:#fef3c7;color:#92400e;border:1px solid #fde68a}
-.deadline-badge.red{background:#fee2e2;color:#991b1b;border:1px solid #fecaca}
+.deadline-badge.yellow{background:var(--ybg);color:var(--yfg);border:1px solid var(--yline)}
+.deadline-badge.red{background:var(--rbg);color:var(--rfg);border:1px solid var(--rline)}
 
 /* NEWバッジ */
 .new-badge{display:inline-flex;align-items:center;justify-content:center;background:var(--pk);color:#fff;font-size:10px;font-weight:800;padding:2px 6px;border-radius:6px;line-height:1;letter-spacing:0.5px;flex-shrink:0}
@@ -87,20 +114,20 @@ a{color:var(--vi);word-break:break-all}
 .modal-close-btn{position:absolute;top:12px;right:14px;font-size:22px;color:var(--mut);cursor:pointer;padding:4px 8px;line-height:1}
 
 /* スワイプアクション */
-.swipe-wrap{position:relative;overflow:hidden;border-radius:18px;margin-bottom:14px;background:#95a5a6}
+.swipe-wrap{position:relative;overflow:hidden;border-radius:18px;margin-bottom:14px;background:var(--swipe)}
 .swipe-wrap.is-hid{background:var(--vi)}
-.swipe-action{position:absolute;right:0;top:0;bottom:0;width:100px;background:#95a5a6;color:#fff;display:flex;align-items:center;justify-content:center;font-weight:700;font-size:15px;z-index:1;cursor:pointer}
+.swipe-action{position:absolute;right:0;top:0;bottom:0;width:100px;background:var(--swipe);color:#fff;display:flex;align-items:center;justify-content:center;font-weight:700;font-size:15px;z-index:1;cursor:pointer}
 .swipe-wrap.is-hid .swipe-action{background:var(--vi)}
 
-.card{position:relative;z-index:2;background:#fff;border-radius:18px;padding:16px;margin-bottom:14px;box-shadow:0 2px 14px rgba(70,40,120,.07);transition:transform 0.25s ease}
+.card{position:relative;z-index:2;background:var(--card);border-radius:18px;padding:16px;margin-bottom:14px;box-shadow:var(--shadow);transition:transform 0.25s ease}
 .swipe-wrap .card{margin-bottom:0}
 .card.swiped{transform:translateX(-100px)}
-.card.hid{background:#f0edf6;color:#8e83a6}
-.card.hid .mut{color:#aba2be}
-.card.hid b{color:#8e83a6!important}
-.card.past{background:#e8e5ed;color:#6d6380}
-.card.past .mut{color:#8b80a1}
-.card.past b{color:#6d6380!important}
+.card.hid{background:var(--hidbg);color:var(--hidfg)}
+.card.hid .mut{color:var(--hidmut)}
+.card.hid b{color:var(--hidfg)!important}
+.card.past{background:var(--pastbg);color:var(--pastfg)}
+.card.past .mut{color:var(--pastmut)}
+.card.past b{color:var(--pastfg)!important}
 
 .row{display:flex;gap:12px;align-items:flex-start;justify-content:space-between}
 .grow{flex:1;min-width:0}
@@ -111,15 +138,15 @@ h3{margin:0;font-size:19px;font-weight:800;line-height:1.3;display:flex;align-it
 .b{border-radius:12px;padding:8px 10px;background:var(--gr)}
 .b small{display:block;font-size:11px;color:var(--mut)}
 .b b{font-size:12.5px}
-.b.pk{background:var(--pk2)}.b.pk b{color:#8c1d58}
-.b.vi{background:var(--vi2)}.b.vi b{color:#47208f}
+.b.pk{background:var(--pk2)}.b.pk b{color:var(--pkink)}
+.b.vi{background:var(--vi2)}.b.vi b{color:var(--viink)}
 .wide{grid-column:1/-1}
 .foot{display:flex;justify-content:space-between;align-items:center;gap:8px;border-top:1px solid var(--line);padding-top:10px}
 .hint{color:var(--pk);font-size:13px;font-weight:700}
 .go{background:var(--pk);color:#fff;font-weight:800;padding:9px 16px;border-radius:99px}
 .go.on{background:var(--vi)}
 .avs{display:flex;align-items:center;margin-top:10px}
-.av{width:28px;height:28px;border-radius:50%;object-fit:cover;background:var(--vi);color:#fff;display:inline-flex;align-items:center;justify-content:center;font-size:12px;font-weight:700;border:2px solid #fff;margin-right:-8px;flex:none}
+.av{width:28px;height:28px;border-radius:50%;object-fit:cover;background:var(--vi);color:#fff;display:inline-flex;align-items:center;justify-content:center;font-size:12px;font-weight:700;border:2px solid var(--card);margin-right:-8px;flex:none}
 .avs span.n{margin-left:16px;font-size:12px;color:var(--mut)}
 
 /* 管理者アクションボタン（右下固定） */
@@ -128,28 +155,28 @@ h3{margin:0;font-size:19px;font-weight:800;line-height:1.3;display:flex;align-it
 .fab-mail{width:50px;height:50px;border-radius:50%;background:var(--vi);color:#fff;font-size:22px;box-shadow:0 4px 14px rgba(109,63,209,.4);display:flex;align-items:center;justify-content:center;align-self:center}
 
 .num{display:flex;justify-content:space-between;align-items:center;gap:12px;touch-action:pan-y}
-.nb{min-width:92px;text-align:center;border:1.5px solid #dccdf8;background:var(--vi2);border-radius:14px;padding:8px 10px;cursor:pointer}
-.nb:active{background:#e9dffc}
-.nb small{display:block;font-size:11px;color:var(--vi)}
-.nb b{font-size:22px;color:#3b1a82}
+.nb{min-width:92px;text-align:center;border:1.5px solid var(--nbline);background:var(--vi2);border-radius:14px;padding:8px 10px;cursor:pointer}
+.nb:active{background:var(--nbact)}
+.nb small{display:block;font-size:11px;color:var(--vit)}
+.nb b{font-size:22px;color:var(--nbink)}
 .empty{text-align:center;color:var(--mut);padding:36px 12px}
 .mask{position:fixed;inset:0;background:rgba(20,10,40,.55);z-index:20;display:none;align-items:flex-end;justify-content:center}
 .mask.on{display:flex}
-.sheet{position:relative;background:#fff;width:100%;max-width:640px;max-height:92vh;overflow:auto;border-radius:22px 22px 0 0;padding:18px 16px calc(20px + env(safe-area-inset-bottom,0))}
+.sheet{position:relative;background:var(--card);color:var(--ink);width:100%;max-width:640px;max-height:92vh;overflow:auto;border-radius:22px 22px 0 0;padding:18px 16px calc(20px + env(safe-area-inset-bottom,0))}
 .sheet img.big{width:100%;border-radius:14px;margin-bottom:12px}
 .sec{border-radius:14px;padding:12px 14px;margin:12px 0}
 .sec h4{margin:0 0 6px;font-size:14px}
 .sec p{margin:3px 0}
 .btn{display:block;width:100%;padding:13px;border-radius:12px;border:1.5px solid var(--line);font-weight:700;margin-top:10px;text-align:center}
 .btn.p{background:var(--pk);color:#fff;border-color:var(--pk)}
-.btn.d{color:#c0392b}
+.btn.d{color:var(--danger)}
 label{display:block;font-size:12px;color:var(--mut);margin:12px 0 4px}
 .two{display:grid;grid-template-columns:1fr 1fr;gap:8px}
 .auth{max-width:420px;margin:0 auto;padding:28px 18px}
 .auth h2{font-size:24px;margin:0 0 4px}
 .who{display:flex;align-items:center;gap:8px;margin:6px 0}
 .who .av{margin:0;border:0}
-#toast{position:fixed;left:50%;bottom:calc(90px + env(safe-area-inset-bottom,0));transform:translateX(-50%);background:var(--ink);color:#fff;padding:10px 16px;border-radius:99px;font-size:13px;z-index:30;display:none}
+#toast{position:fixed;left:50%;bottom:calc(90px + env(safe-area-inset-bottom,0));transform:translateX(-50%);background:var(--toastbg);color:var(--toastfg);padding:10px 16px;border-radius:99px;font-size:13px;z-index:30;display:none}
 
 /* info一覧用デザイン（点線区切り） */
 .info-item{padding:14px 0;border-bottom:1px dotted var(--mut)}
@@ -161,6 +188,9 @@ label{display:block;font-size:12px;color:var(--mut);margin:12px 0 4px}
 .info-item{position:relative}
 .info-del{position:absolute;top:8px;right:0;font-size:22px;color:var(--mut);padding:4px 8px;line-height:1}
 .tk{width:20px;height:20px;padding:0;flex:none}
+
+/* お知らせの添付画像 */
+.ann-img{display:block;width:100%;max-height:60vh;object-fit:contain;border-radius:12px;margin-top:8px;background:var(--gr)}
 </style>
 </head>
 <body>
@@ -170,7 +200,7 @@ label{display:block;font-size:12px;color:var(--mut);margin:12px 0 4px}
 <script>
 const sb = supabase.createClient('https://njzdxjkclaonvtjirrgp.supabase.co','eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Im5qemR4amtjbGFvbnZ0amlycmdwIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTI0MzY2NjQsImV4cCI6MjEwODAxMjY2NH0.KkV71ATa8YGN33XJgLtmzJTlsHQkmhoqEAg3bO-wX9U');
 let calY=new Date().getFullYear(),calM=new Date().getMonth(),selDate=null,siteSettingsMap={},me=null,prof=null,lives=[],ints=[],profs={},nums={},announcements=[],tab='s',sort='d',showHid=false,authMode='in',tx=0,isMoved=false,activeSwipeId=null,currentGenre='live',selYear='ALL',popupsDone=false;
-let currentTouchTarget=null;
+let currentTouchTarget=null,annBusy=false;
 
 const $=s=>document.querySelector(s);
 const esc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -179,6 +209,23 @@ const link=s=>esc(s).replace(/(https?:\/\/[^\s<]+)/g,'<a href="$1" target="_blan
 const p2=n=>String(n).padStart(2,'0');
 const getTodayStr=()=>{const t=new Date();return t.getFullYear()+'-'+p2(t.getMonth()+1)+'-'+p2(t.getDate())};
 const isPastDate=d=>d && d < getTodayStr();
+
+// テーマ（ライト／ダーク）
+const getTheme=()=>{try{return localStorage.getItem('koyake_theme')==='dark'?'dark':'light'}catch(e){return 'light'}};
+function applyTheme(t){
+ document.documentElement.setAttribute('data-theme',t);
+ try{localStorage.setItem('koyake_theme',t)}catch(e){}
+ const m=document.querySelector('meta[name="theme-color"]');
+ if(m)m.content=t==='dark'?'#121016':'#faf8fc';
+}
+function setTheme(t){
+ applyTheme(t);
+ document.querySelectorAll('.th-btn').forEach(b=>b.classList.toggle('p',b.dataset.t===t));
+}
+applyTheme(getTheme());
+
+// お知らせの添付画像（タップで原寸表示）
+const annImg=a=>safe(a&&a.image_url)?'<a href="'+safe(a.image_url)+'" target="_blank" rel="noopener"><img class="ann-img" src="'+safe(a.image_url)+'" alt="お知らせ画像" loading="lazy"></a>':'';
 
 // 作成日時から3日（72時間）以内かどうか判定する関数
 const isNewEvent=createdAt=>{
@@ -231,8 +278,8 @@ function checkInitialPopups(){
    localStorage.setItem(storageKey, 'true');
    openM(
     '<span class="modal-close-btn" onclick="dismissInfoAlert()">&times;</span>' +
-    '<h3 style="font-size:20px; color:var(--vi); margin-bottom:12px;">📢お知らせ📢</h3>' +
-    '<div class="sec" style="background:var(--vi2); white-space:pre-wrap; font-size:15px; line-height:1.6;">' + link(latestInfo.body) + '</div>' +
+    '<h3 style="font-size:20px; color:var(--vit); margin-bottom:12px;">📢お知らせ📢</h3>' +
+    '<div class="sec" style="background:var(--vi2); white-space:pre-wrap; font-size:15px; line-height:1.6;">' + link(latestInfo.body) + annImg(latestInfo) + '</div>' +
     '<button class="btn p" onclick="dismissInfoAlert()">閉じる</button>'
    );
    return; // お知らせが表示された場合は締切アラートは次回へ
@@ -433,6 +480,7 @@ function openInfoModal(){
         + (host?'<button class="info-del" aria-label="削除" onclick="delAnnouncement(\''+a.id+'\')">&times;</button>':'')
         + '<div class="info-date">' + dateStr + '</div>'
         + '<div class="info-body">' + link(a.body) + '</div>'
+        + annImg(a)
         + '</div>';
   }).join('');
  }
@@ -443,9 +491,17 @@ function openInfoModal(){
 // お知らせ削除（ホストのみ）
 async function delAnnouncement(id){
  if(!confirm('このお知らせを削除します。よろしいですか？'))return;
+ const a=announcements.find(x=>x.id===id);
  const r=await sb.from('announcements').delete().eq('id',id).select();
  if(r.error)return toast('失敗: '+r.error.message);
  if(!r.data.length)return toast('削除できませんでした（権限を確認）');
+ // 添付画像もできる範囲で削除（失敗しても無視）
+ if(a&&a.image_url){
+  try{
+   const m=a.image_url.match(/\/avatars\/([^?]+)/);
+   if(m)await sb.storage.from('avatars').remove([decodeURIComponent(m[1])]);
+  }catch(e){}
+ }
  await load();openInfoModal();
 }
 
@@ -453,17 +509,40 @@ async function delAnnouncement(id){
 function openAnnouncementForm(){
  openM(
   '<h3>お知らせを作成</h3>' +
-  '<p class="mut">送信すると全ユーザーの初回起動時にポップアップ通知されます。</p>' +
+  '<p class="mut">送信すると全ユーザーの初回起動時にポップアップ通知されます。画像は1枚まで添付できます。</p>' +
   '<label>本文</label><textarea id="f_ann_body" placeholder="お知らせを入力してください..."></textarea>' +
+  '<label>画像（任意・タップして写真を選択）</label><input id="f_ann_img" type="file" accept="image/*" onchange="annPreview(this)">' +
+  '<div id="ann_prev"></div>' +
   '<button class="btn p" onclick="saveAnnouncement()">送信する</button>' +
   '<button class="btn" onclick="closeM()">キャンセル</button>'
  );
 }
+function annPreview(inp){
+ const box=$('#ann_prev');
+ const f=inp.files&&inp.files[0];
+ box.innerHTML=f?'<img class="ann-img" src="'+URL.createObjectURL(f)+'" alt="">':'';
+}
 
 async function saveAnnouncement(){
+ if(annBusy)return;
  const body = $('#f_ann_body').value.trim();
- if(!body) return toast('本文を入力してください');
- const r = await sb.from('announcements').insert({ body });
+ const fi = $('#f_ann_img');
+ const file = fi&&fi.files&&fi.files[0];
+ if(!body&&!file) return toast('本文か画像を入力してください');
+ annBusy=true;
+ let image_url=null;
+ if(file){
+  toast('画像を圧縮してアップロード中...');
+  try{
+   const blob=await resizeImgForHeader(file);
+   const path='announce_'+Date.now()+'.jpg';
+   const up=await sb.storage.from('avatars').upload(path,blob,{contentType:'image/jpeg'});
+   if(up.error){annBusy=false;return toast('画像失敗: '+up.error.message)}
+   image_url=sb.storage.from('avatars').getPublicUrl(path).data.publicUrl;
+  }catch(err){annBusy=false;return toast('画像処理に失敗しました')}
+ }
+ const r = await sb.from('announcements').insert({ body, image_url });
+ annBusy=false;
  if(r.error) return toast('送信失敗: ' + r.error.message);
  closeM();
  toast('お知らせを送信しました');
@@ -723,7 +802,9 @@ async function saveNum(id){
  closeM();load();
 }
 function myPage(){
+ const cur=getTheme();
  openM('<h3>マイページ</h3><div class="who">'+av(prof)+'<b>'+esc(prof.username)+'</b></div>'
+ +'<label>表示モード</label><div class="two"><button class="btn th-btn'+(cur==='light'?' p':'')+'" data-t="light" onclick="setTheme(\'light\')">☀️ ライト</button><button class="btn th-btn'+(cur==='dark'?' p':'')+'" data-t="dark" onclick="setTheme(\'dark\')">🌙 ダーク</button></div>'
  +'<label>ユーザー名</label><input id="mu" maxlength="20" value="'+esc(prof.username)+'">'
  +'<label>プロフィール画像（タップして写真を選択）</label><input id="mfile" type="file" accept="image/*">'
  +'<button class="btn p" onclick="saveMe()">プロフィールを保存</button>'
@@ -874,6 +955,7 @@ async function saveSite(){
  closeM();toast('保存しました');load();
 }
 
+// 大きめ画像の圧縮（ヘッダー画像・お知らせ画像で共用）
 function resizeImgForHeader(file){
  return new Promise((res,rej)=>{
   const img=new Image(),reader=new FileReader();
