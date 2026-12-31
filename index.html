@@ -191,6 +191,10 @@ label{display:block;font-size:12px;color:var(--mut);margin:12px 0 4px}
 
 /* お知らせの添付画像 */
 .ann-img{display:block;width:100%;max-height:60vh;object-fit:contain;border-radius:12px;margin-top:8px;background:var(--gr)}
+
+/* 入力画面（モーダル）の拡大を防ぐ：ダブルタップ・ピンチ拡大を無効化し、スクロールだけ許可 */
+.sheet,.sheet *{touch-action:pan-x pan-y}
+.sheet{overscroll-behavior:contain}
 </style>
 </head>
 <body>
@@ -244,6 +248,11 @@ const toast=m=>{const t=$('#toast');t.textContent=m;t.style.display='block';setT
 const closeM=()=>$('#mask').classList.remove('on');
 const openM=h=>{$('#sheet').innerHTML=h;$('#mask').classList.add('on')};
 $('#mask').addEventListener('click',e=>{if(e.target.id==='mask')closeM()});
+
+// 入力画面（モーダル）を開いている間は、ピンチによる拡大を止める
+['gesturestart','gesturechange','gestureend'].forEach(ev=>{
+ document.addEventListener(ev,e=>{if($('#mask').classList.contains('on'))e.preventDefault()},{passive:false});
+});
 
 // 未読件数の取得関数
 function getUnreadInfoCount(){
@@ -822,17 +831,20 @@ const PDF_PREFIX={live:'music',comedy:'fany',koyake:'mix'};
 function pdfM(g){
  const years=Array.from(new Set(lives.map(x=>x.live_date?x.live_date.slice(0,4):null).filter(Boolean))).sort().reverse();
  const opts='<option value="ALL">全年度</option>'+years.map(y=>'<option value="'+y+'"'+(selYear===y?' selected':'')+'>'+y+'年</option>').join('');
+ const ckStyle='display:flex;align-items:center;gap:8px;font-size:14px;color:var(--ink);margin-top:14px';
  openM('<h3>PDFに保存（'+PDF_GENRES[g]+'）</h3>'
  +'<label>年度</label><select id="pdf_y">'+opts+'</select>'
- +'<label style="display:flex;align-items:center;gap:8px;font-size:14px;color:var(--ink);margin-top:16px"><input id="pdf_all" class="tk" type="checkbox">整理番号が未記入のものも含める</label>'
- +'<p class="mut">チェックなし：整理番号を記入したものだけ</p>'
+ +'<label style="'+ckStyle+';margin-top:16px"><input id="pdf_all" class="tk" type="checkbox">整理番号が未記入のものも含める</label>'
+ +'<label style="'+ckStyle+'"><input id="pdf_no" class="tk" type="checkbox">整理番号を載せない（日付・公演名・会場名のみ）</label>'
+ +'<p class="mut">どちらもチェックなし：整理番号を記入したものだけを、整理番号つきで保存します。</p>'
  +'<button class="btn p" onclick="makePdf(\''+g+'\')">PDFを保存</button><button class="btn" onclick="closeM()">キャンセル</button>');
 }
 function makePdf(g){
  if(!window.jspdf)return toast('PDF機能を読み込めませんでした。通信を確認してください');
  const all=$('#pdf_all').checked;
+ const hideNo=$('#pdf_no').checked;
  const yr=$('#pdf_y').value;
- // 左側＝日付・公演名・会場名（左揃え）／右側＝整理番号（右揃え）
+ // 左側＝日付・公演名・会場名（左揃え）／右側＝整理番号（右揃え。「載せない」を選ぶと出力しない）
  const rows=lives.filter(x=>g==='koyake'||(x.genre||'live')===g)
   .filter(x=>yr==='ALL'||(x.live_date&&x.live_date.startsWith(yr)))
   .filter(x=>!(nums[x.id]&&nums[x.id].hidden))
@@ -841,7 +853,7 @@ function makePdf(g){
   .map(x=>{
    const d=x.live_date?new Date(x.live_date+'T00:00:00'):null;
    const ds=d?d.getFullYear()+'/'+p2(d.getMonth()+1)+'/'+p2(d.getDate())+'('+'日月火水木金土'[d.getDay()]+')':'日付未定';
-   const no=nums[x.id]&&nums[x.id].number;
+   const no=hideNo?'':(nums[x.id]&&nums[x.id].number);
    return {l:[ds,x.title||'',x.venue||'—'].join(' '),r:no||''};
   });
  if(!rows.length)return toast('該当するイベントがありません');
